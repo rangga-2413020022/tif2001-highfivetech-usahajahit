@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (formPelanggan) {
         formPelanggan.addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const dataPelanggan = {
                 no_hp: document.getElementById('pelanggan_no_hp').value,
                 nama_pelanggan: document.getElementById('pelanggan_nama').value,
@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             try {
-                const res = await fetch(${API_URL}/pelanggan, {
+                const res = await fetch(`${API_URL}/pelanggan`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(dataPelanggan)
@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     loadPelangganSelect();
                 } else {
                     const err = await res.json();
-                    alert('Gagal: ' + (err.error || 'Terjadi kesalahan'));
+                    alert('Gagal: ' + (err.error || err.message || 'Terjadi kesalahan'));
                 }
             } catch (error) {
                 console.error('Error:', error);
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             try {
-                const res = await fetch(${API_URL}/pesanan, {
+                const res = await fetch(`${API_URL}/pesanan`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(dataPesanan)
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     loadPesanan();
                 } else {
                     const err = await res.json();
-                    alert('Gagal: ' + (err.error || 'Terjadi kesalahan'));
+                    alert('Gagal: ' + (err.error || err.message || 'Terjadi kesalahan'));
                 }
             } catch (error) {
                 console.error('Error:', error);
@@ -86,15 +86,16 @@ document.addEventListener('DOMContentLoaded', () => {
 // Load Dropdown Pelanggan
 async function loadPelangganSelect() {
     try {
-        const res = await fetch(${API_URL}/pelanggan);
+        const res = await fetch(`${API_URL}/pelanggan`);
         const data = await res.json();
-        
+        const list = Array.isArray(data) ? data : (data.data || []);
+
         const select = document.getElementById('pesanan_no_hp');
         if (!select) return;
         select.innerHTML = '<option value="">-- Pilih Pelanggan --</option>';
-        
-        data.forEach(p => {
-            select.innerHTML += <option value="${p.no_hp}">${p.nama_pelanggan} (${p.no_hp})</option>;
+
+        list.forEach((p) => {
+            select.innerHTML += `<option value="${p.no_hp}">${p.nama_pelanggan} (${p.no_hp})</option>`;
         });
     } catch (error) {
         console.error('Gagal mengambil data pelanggan:', error);
@@ -104,35 +105,39 @@ async function loadPelangganSelect() {
 // Load Daftar Tabel Pesanan
 async function loadPesanan() {
     try {
-        const res = await fetch(${API_URL}/pesanan);
+        const res = await fetch(`${API_URL}/pesanan`);
         const data = await res.json();
-        
+        const list = Array.isArray(data) ? data : (data.data || []);
+
         const tbody = document.querySelector('#tabelPesanan tbody');
         if (!tbody) return;
-        
+
         tbody.innerHTML = '';
 
-        if (!data || data.length === 0) {
+        if (list.length === 0) {
             tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">Belum ada pesanan</td></tr>';
             return;
         }
 
-        data.forEach(item => {
-            const tglDeadline = item.tanggal_deadline ? new Date(item.tanggal_deadline).toLocaleDateString('id-ID') : '-';
-            tbody.innerHTML += 
+        list.forEach((item) => {
+            const tglDeadline = item.tanggal_deadline
+                ? new Date(item.tanggal_deadline).toLocaleDateString('id-ID')
+                : '-';
+
+            tbody.innerHTML += `
                 <tr>
                     <td>${item.id_pesanan}</td>
                     <td>${item.nama_pelanggan || item.no_hp}</td>
                     <td>${item.jenis_jahitan}</td>
                     <td>Rp ${Number(item.biaya_total).toLocaleString('id-ID')}</td>
                     <td>${item.status_pelunasan}</td>
-                    <td>${item.status_barang || 'Proses'}</td>
+                    <td>${item.status_barang || 'Belum Diambil'}</td>
                     <td>${tglDeadline}</td>
                     <td>
                         <button class="btn btn-danger" onclick="deletePesanan(${item.id_pesanan})">Hapus</button>
                     </td>
                 </tr>
-            ;
+            `;
         });
     } catch (error) {
         console.error('Gagal mengambil data pesanan:', error);
@@ -144,7 +149,7 @@ async function deletePesanan(id) {
     if (!confirm('Yakin ingin menghapus pesanan ini?')) return;
 
     try {
-        const res = await fetch(${API_URL}/pesanan/${id}, { method: 'DELETE' });
+        const res = await fetch(`${API_URL}/pesanan/${id}`, { method: 'DELETE' });
         if (res.ok) {
             alert('Pesanan berhasil dihapus');
             loadPesanan();
