@@ -1,0 +1,23 @@
+# Dependensi dan hasil build
+node_modules
+client/node_modules
+server/node_modules
+dist
+client/dist
+
+# Berkas terkunci dan aset biner
+package-lock.json
+client/package-lock.json
+server/package-lock.json
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.ico
+
+# Lingkungan (jangan diformat, jangan dibagikan)
+.env
+.env.*
+!.env.example
+client/.env
+server/.env
