@@ -10,6 +10,14 @@ const baseRules = {
   eqeqeq: ['error', 'always'],
   'no-var': 'error',
   'prefer-const': 'warn',
+  // Kode produksi (client/server): console.* diperingatkan agar tidak
+  // tertinggal di rilis. Test suite dan berkas konfigurasi menimpa aturan
+  // ini menjadi 'off' karena keluaran konsol di sana wajar untuk debugging.
+  'no-console': 'warn',
+};
+
+const nonProductionRules = {
+  ...baseRules,
   'no-console': 'off',
 };
 
@@ -61,7 +69,7 @@ export default [
         ...globals.node,
       },
     },
-    rules: baseRules,
+    rules: nonProductionRules,
   },
 
   // Berkas konfigurasi root (ES module).
@@ -74,6 +82,6 @@ export default [
         ...globals.node,
       },
     },
-    rules: baseRules,
+    rules: nonProductionRules,
   },
 ];
