@@ -1,5 +1,28 @@
+# Dependencies
 node_modules/
+
+# Environment dan rahasia
 .env
+.env.*
+!.env.example
+
+# Build output
+dist/
+build/
+coverage/
+
+# Log
+*.log
+npm-debug.log*
+
+# Sistem operasi dan editor
+.DS_Store
+.vscode/
+.idea/
+
+# Khusus repo ini
 client/node_modules/
 server/node_modules/
 server/.env
+
+client/.env
