@@ -18,12 +18,14 @@ export function isValidEmail(email) {
 
 /**
  * Memvalidasi kekuatan kata sandi minimal.
- * Syarat Sprint 1: panjang minimal 8 karakter.
+ * Syarat Sprint 1: panjang minimal 8 karakter setelah spasi di tepi
+ * dipangkas (trim), sehingga string berisi spasi kosong saja — misalnya
+ * delapan spasi — tidak pernah lolos sebagai kata sandi yang sah.
  * @param {unknown} password
  * @returns {boolean} true bila kata sandi memenuhi syarat minimal.
  */
 export function isValidPassword(password) {
-  return typeof password === 'string' && password.length >= 8;
+  return typeof password === 'string' && password.trim().length >= 8;
 }
 
 /**
