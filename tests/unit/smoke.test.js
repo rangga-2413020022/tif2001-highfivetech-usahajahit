@@ -48,6 +48,19 @@ describe('isValidPassword', () => {
     assert.equal(isValidPassword(null), false);
     assert.equal(isValidPassword(12345678), false);
   });
+
+  it('menolak kata sandi berisi delapan spasi kosong (negatif)', () => {
+    assert.equal(isValidPassword('        '), false);
+    assert.equal(isValidPassword('            '), false);
+  });
+
+  it('menghitung panjang setelah spasi tepi dipangkas (trim)', () => {
+    // 8 karakter bermakna dengan spasi tepi tetap diterima.
+    assert.equal(isValidPassword('  12345678  '), true);
+    // Spasi tepi tidak boleh menggenapkan kata sandi di bawah batas.
+    assert.equal(isValidPassword('  1234567  '), false);
+    assert.equal(isValidPassword('  abc  '), false);
+  });
 });
 
 describe('isValidIndonesianPhone', () => {
