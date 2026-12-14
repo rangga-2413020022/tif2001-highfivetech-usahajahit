@@ -1,0 +1,40 @@
+name: Continuous Delivery (CD)
+
+on:
+  push:
+    branches: [main, devops]
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install Server Dependencies
+        working-directory: server
+        run: npm ci --omit=dev
+
+      - name: Verify Server Entry Point
+        working-directory: server
+        run: node -c src/app.js
+
+      - name: Create Release Package
+        run: |
+          mkdir -p release
+          tar --exclude=node_modules --exclude=.env -czf release/usahajahit-${{ github.sha }}.tar.gz client server docs README.md LICENSE
+
+      - name: Upload Release Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: usahajahit-${{ github.sha }}
+          path: release/
+          retention-days: 14
