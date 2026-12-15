@@ -7,11 +7,11 @@ const getRingkasanLaporan = async (req, res) => {
         );
 
         const [pesananAktif] = await db.promise().query(
-            "SELECT COUNT(*) AS jumlah_aktif FROM pesanan WHERE status != 'Selesai'"
+            "SELECT COUNT(*) AS jumlah_aktif FROM pesanan WHERE status_barang != 'Sudah Diambil'"
         );
 
         const [pendapatan] = await db.promise().query(
-            'SELECT COALESCE(SUM(total_harga), 0) AS total_pendapatan FROM pesanan'
+            'SELECT COALESCE(SUM(biaya_total), 0) AS total_pendapatan FROM pesanan'
         );
 
         res.status(200).json({
