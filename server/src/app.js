@@ -37,7 +37,11 @@ app.use((req, res) => {
     });
 });
 
-// Jalankan Server
-app.listen(PORT, () => {
-    console.log(`Server backend berjalan di http://localhost:${PORT}`);
-});
+// Jalankan Server hanya jika file dieksekusi langsung (bukan saat unit test)
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server backend berjalan di http://localhost:${PORT}`);
+    });
+}
+
+module.exports = app;
