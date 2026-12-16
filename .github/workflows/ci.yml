@@ -1,40 +1,52 @@
 name: Continuous Integration (CI)
 
+# Peran 3 (QA, DevOps & Integration) - Tugas 4:
+# Otomasi linting dan unit testing sebagai quality gate sebelum merge ke main.
 on:
-  push:
-    branches: [ dev, main ]
   pull_request:
-    branches: [ dev, main ]
+    branches: [main]
+  push:
+    branches: [main, devops]
 
 jobs:
-  build-and-test:
+  lint-and-test:
+    name: Lint and Test
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x]
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Use Node.js ${{ matrix.node-version }}
+      - name: Use Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-          cache-dependency-path: server/package-lock.json
+          node-version: 20
 
-      - name: Install Dependencies (Server)
-        run: |
-          cd server
-          npm install
+      # Root belum memiliki package-lock.json, sehingga memakai npm install
+      # (bukan npm ci) dan cache npm tidak diaktifkan.
+      - name: Install Root Tooling Dependencies
+        run: npm install --no-audit --no-fund
+
+      # ESLint memeriksa seluruh monorepo (client/, server/, tests/).
+      - name: Run ESLint
+        run: npm run lint
+
+      # Prettier dibatasi pada berkas milik DevOps/QA. Pemeriksaan seluruh
+      # repo (npm run format:check) saat ini gagal pada 26 berkas
+      # client/server/README/template yang belum diformat pemiliknya;
+      # cakupan diperluas setelah berkas tersebut dirapikan.
+      - name: Run Prettier Check (DevOps/QA files)
+        run: >-
+          npx prettier --check
+          ".github/workflows/ci.yml"
+          "tests/**/*.js"
+          eslint.config.js
+          package.json
+          docs/test_matrix.md
+          .prettierrc.json
+
+      - name: Run Unit Tests
+        run: npm test
 
       - name: Run Server Syntax Check
-        run: |
-          cd server
-          if [ -f src/app.js ]; then
-            node -c src/app.js
-          elif [ -f server.js ]; then
-            node -c server.js
-          fi
+        run: node -c server/src/app.js
