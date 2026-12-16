@@ -21,11 +21,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
 
-      # Root belum memiliki package-lock.json, sehingga memakai npm install
-      # (bukan npm ci) dan cache npm tidak diaktifkan.
+      # Instalasi deterministik dari package-lock.json root (npm ci),
+      # dengan cache npm berbasis hash lockfile.
       - name: Install Root Tooling Dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       # ESLint memeriksa seluruh monorepo (client/, server/, tests/).
       - name: Run ESLint
