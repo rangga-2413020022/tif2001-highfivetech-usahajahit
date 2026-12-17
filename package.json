@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "test": "node --test tests/unit/smoke.test.js tests/unit/http-mock.test.js"
+    "test": "node --test tests/unit/smoke.test.js tests/unit/http-mock.test.js server/tests/controllers.test.js"
   },
   "type": "module",
   "version": "1.0.0"
