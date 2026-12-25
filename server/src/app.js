@@ -6,6 +6,8 @@ require('./config/db');
 // Import Routes
 const pelangganRoutes = require('./routes/pelangganRoutes');
 const pesananRoutes = require('./routes/pesananRoutes');
+const laporanRoutes = require('./routes/laporanRoutes');
+
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -17,6 +19,7 @@ app.use(express.json());
 // Main Endpoint Routes
 app.use('/api/pelanggan', pelangganRoutes);
 app.use('/api/pesanan', pesananRoutes);
+app.use('/api/laporan', laporanRoutes);
 
 // Endpoint Tes
 app.get('/', (req, res) => {
