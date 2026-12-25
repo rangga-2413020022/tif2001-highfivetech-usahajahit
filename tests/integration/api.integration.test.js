@@ -78,3 +78,41 @@ test('IT-09 delete pelanggan uji (cleanup)', async () => {
   const r = await req('DELETE', `/api/pelanggan/${hp}`);
   assert.ok([200, 204].includes(r.status), `status ${r.status}`);
 });
+
+let pesananId = null;
+
+test('IT-10 create pesanan', async () => {
+  const r = await req('POST', '/api/pesanan', {
+    nama_pelanggan: 'Uji Integrasi',
+    jenis_pakaian: 'Kemeja',
+    status: 'Proses',
+    biaya_total: 150000,
+  });
+  assert.ok([200, 201].includes(r.status), `status ${r.status}`);
+  pesananId = r.json?.data?.id || r.json?.id || null;
+});
+
+test('IT-11 update pesanan', async (t) => {
+  if (!pesananId) return t.skip('id pesanan tidak dikembalikan API');
+  const r = await req('PUT', `/api/pesanan/${pesananId}`, { status: 'Selesai' });
+  assert.ok([200, 201].includes(r.status), `status ${r.status}`);
+});
+
+test('IT-12 delete pesanan uji (cleanup)', async (t) => {
+  if (!pesananId) return t.skip('id pesanan tidak dikembalikan API');
+  const r = await req('DELETE', `/api/pesanan/${pesananId}`);
+  assert.ok([200, 204].includes(r.status), `status ${r.status}`);
+});
+
+test('IT-13 payload kosong ditolak', async () => {
+  const r = await req('POST', '/api/pelanggan', {});
+  assert.ok(r.status >= 400, `status ${r.status}`);
+});
+
+test('IT-14 skema ringkasan dasbor valid', async () => {
+  const r = await req('GET', '/api/laporan/ringkasan');
+  assert.equal(r.status, 200);
+  assert.equal(typeof r.json, 'object');
+  const values = JSON.stringify(r.json);
+  assert.ok(values.length > 2, 'ringkasan tidak boleh kosong');
+});
