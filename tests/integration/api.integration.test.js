@@ -64,7 +64,7 @@ test('IT-06 daftar pesanan terbaca', async () => {
 });
 
 test('IT-07 ringkasan laporan dashboard', async () => {
-  const r = await req('GET', '/api/laporan/ringkasan');
+  const r = await req('GET', '/api/laporan/statistik');
   assert.equal(r.status, 200);
 });
 
@@ -119,7 +119,7 @@ test('IT-13 payload kosong ditolak', async () => {
 });
 
 test('IT-14 skema ringkasan dasbor valid', async () => {
-  const r = await req('GET', '/api/laporan/ringkasan');
+  const r = await req('GET', '/api/laporan/statistik');
   assert.equal(r.status, 200);
   assert.equal(typeof r.json, 'object');
   const values = JSON.stringify(r.json);
