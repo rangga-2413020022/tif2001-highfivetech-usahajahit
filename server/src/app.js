@@ -52,20 +52,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Endpoint uji coba sementara untuk pembuktian error logging Sentry (T7)
-app.get('/api/debug-sentry', async (req, res) => {
-  try {
-    throw new Error('Uji coba error Sentry Backend Usahajahit (T7)');
-  } catch (err) {
-    Sentry.captureException(err);
-    await Sentry.flush(2000); // pastikan event terkirim sebelum fungsi Vercel berhenti
-    return res.status(500).json({
-      success: false,
-      message: err.message,
-    });
-  }
-});
-
 app.use((req, res) => {
   res.status(404).json({
     success: false,
