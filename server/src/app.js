@@ -1,6 +1,8 @@
+require('dotenv').config();
+const Sentry = require('./instrument');
+
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
 require('./config/db');
 
 const pelangganRoutes = require('./routes/pelangganRoutes');
@@ -50,12 +52,29 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// Endpoint uji coba sementara untuk pembuktian error logging Sentry (T7)
+app.get('/api/debug-sentry', async (req, res) => {
+  try {
+    throw new Error('Uji coba error Sentry Backend Usahajahit (T7)');
+  } catch (err) {
+    Sentry.captureException(err);
+    await Sentry.flush(2000); // pastikan event terkirim sebelum fungsi Vercel berhenti
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+});
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
     message: `Endpoint ${req.method} ${req.originalUrl} tidak ditemukan`,
   });
 });
+
+// Error handler Sentry harus dipasang sebelum centralized error handler custom
+Sentry.setupExpressErrorHandler(app);
 
 // Centralized error handler (termasuk error validasi Multer & CORS)
 app.use((err, req, res, next) => {
