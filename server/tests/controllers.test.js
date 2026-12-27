@@ -38,6 +38,8 @@ const {
   getPelangganByHp,
   createPelanggan,
 } = require('../src/controllers/pelangganController');
+const { getAllPesanan, uploadFotoPesanan } = require('../src/controllers/pesananController');
+const { getStatistikDashboard } = require('../src/controllers/laporanController');
 const { getRingkasanLaporan } = require('../src/controllers/laporanController');
 
 const createMockRes = () => ({
@@ -209,5 +211,121 @@ describe('Unit test controller backend Usaha Jahit HighFiveTech', () => {
     assert.equal(res.statusCode, 500);
     assert.equal(res.payload.message, 'Gagal mengambil ringkasan laporan');
     assert.equal(res.payload.error, 'Koneksi TiDB terputus');
+  });
+
+  it('TC-08 [Positive] getAllPelanggan mendukung paginasi server-side ?page=2&limit=5', () => {
+    let call = 0;
+    queryImpl = (sql, params, cb) => {
+      call += 1;
+      if (call === 1) {
+        assert.match(sql, /SELECT COUNT\(\*\) AS total FROM pelanggan/);
+        return cb(null, [{ total: 12 }]);
+      }
+      assert.match(sql, /LIMIT \? OFFSET \?/);
+      assert.deepEqual(params, [5, 5]);
+      return cb(null, []);
+    };
+
+    const req = { query: { page: '2', limit: '5' } };
+    const res = createMockRes();
+    getAllPelanggan(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.payload.pagination, {
+      page: 2,
+      limit: 5,
+      total: 12,
+      total_pages: 3,
+      has_next: true,
+      has_prev: true,
+    });
+  });
+
+  it('TC-09 [Positive] getAllPesanan mendukung search, filter kategori, prioritas & paginasi', () => {
+    let call = 0;
+    queryImpl = (sql, params, cb) => {
+      call += 1;
+      if (call === 1) {
+        assert.match(sql, /COUNT\(\*\) AS total/);
+        assert.match(sql, /pesanan\.jenis_jahitan LIKE \?/);
+        assert.match(sql, /pesanan\.prioritas = \?/);
+        return cb(null, [{ total: 7 }]);
+      }
+      assert.match(sql, /LIMIT \? OFFSET \?/);
+      assert.equal(params[params.length - 2], 5);
+      assert.equal(params[params.length - 1], 0);
+      return cb(null, []);
+    };
+
+    const req = {
+      query: { q: 'Kemeja', kategori: 'Kemeja', prioritas: 'Mendesak', page: '1', limit: '5' },
+    };
+    const res = createMockRes();
+    getAllPesanan(req, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.pagination.total, 7);
+    assert.equal(res.payload.pagination.total_pages, 2);
+  });
+
+  it('TC-10 [Positive] getStatistikDashboard mengembalikan agregasi COUNT/SUM lengkap', async () => {
+    promiseQueryImpl = async (sql) => {
+      if (sql.includes('total_pelanggan')) return [[{ total_pelanggan: 4 }]];
+      if (sql.includes('piutang_belum_lunas')) {
+        return [
+          [
+            {
+              total_pesanan: 6,
+              pesanan_aktif: 4,
+              pesanan_selesai: 2,
+              total_pendapatan: '900000.00',
+              pendapatan_lunas: '600000.00',
+              piutang_belum_lunas: '300000.00',
+            },
+          ],
+        ];
+      }
+      if (sql.includes('GROUP BY status_barang')) {
+        return [[{ label: 'Belum Diambil', jumlah: 4 }]];
+      }
+      if (sql.includes('GROUP BY status_pelunasan')) {
+        return [[{ label: 'Lunas', jumlah: 3, nominal: '600000.00' }]];
+      }
+      if (sql.includes('GROUP BY prioritas')) {
+        return [[{ label: 'Mendesak', jumlah: 2 }]];
+      }
+      if (sql.includes('GROUP BY jenis_jahitan')) {
+        return [[{ kategori: 'Kemeja', jumlah: 3, total_biaya: '450000.00' }]];
+      }
+      return [[{ bulan: '2026-12', jumlah_pesanan: 6, total_pendapatan: '900000.00' }]];
+    };
+
+    const res = createMockRes();
+    await getStatistikDashboard({}, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.payload.success, true);
+    assert.equal(res.payload.data.ringkasan.total_pelanggan, 4);
+    assert.equal(res.payload.data.ringkasan.total_pendapatan, 900000);
+    assert.equal(res.payload.data.ringkasan.piutang_belum_lunas, 300000);
+  });
+
+  it('TC-11 [Negative] uploadFotoPesanan menolak jika berkas tidak dilampirkan (HTTP 400)', async () => {
+    const res = createMockRes();
+    await uploadFotoPesanan({ params: { id: '1' } }, res);
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.payload.success, false);
+  });
+
+  it('TC-12 [Negative] uploadFotoPesanan menolak berkas non-gambar (spoofed magic bytes) (HTTP 400)', async () => {
+    const res = createMockRes();
+    await uploadFotoPesanan(
+      { params: { id: '1' }, file: { buffer: Buffer.from('bukan-file-gambar-asli') } },
+      res
+    );
+
+    assert.equal(res.statusCode, 400);
+    assert.equal(res.payload.success, false);
   });
 });

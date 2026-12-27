@@ -22,12 +22,18 @@ jobs:
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
 
       # Instalasi deterministik dari package-lock.json root (npm ci),
       # dengan cache npm berbasis hash lockfile.
       - name: Install Root Tooling Dependencies
         run: npm ci --no-audit --no-fund
+
+      # Instalasi dependensi backend agar server/tests/controllers.test.js bisa berjalan.
+      - name: Install Server Dependencies
+        run: npm ci --prefix server --no-audit --no-fund
 
       # ESLint memeriksa seluruh monorepo (client/, server/, tests/).
       - name: Run ESLint
