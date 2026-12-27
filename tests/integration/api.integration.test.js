@@ -39,7 +39,7 @@ test('IT-02 CORS mengizinkan origin client', async () => {
 test('IT-03 create pelanggan', async () => {
   const r = await req('POST', '/api/pelanggan', {
     no_hp: hp,
-    nama: 'Uji Integrasi',
+    nama_pelanggan: 'Uji Integrasi',
     alamat: 'Kediri',
   });
   assert.ok([200, 201].includes(r.status), `status ${r.status}`);
@@ -52,7 +52,7 @@ test('IT-04 read pelanggan hasil create', async () => {
 
 test('IT-05 update pelanggan', async () => {
   const r = await req('PUT', `/api/pelanggan/${hp}`, {
-    nama: 'Uji Integrasi Revisi',
+    nama_pelanggan: 'Uji Integrasi Revisi',
     alamat: 'Kediri',
   });
   assert.ok([200, 201].includes(r.status), `status ${r.status}`);
@@ -74,33 +74,42 @@ test('IT-08 endpoint tidak dikenal 404', async () => {
   assert.equal(r.json.success, false);
 });
 
-test('IT-09 delete pelanggan uji (cleanup)', async () => {
-  const r = await req('DELETE', `/api/pelanggan/${hp}`);
-  assert.ok([200, 204].includes(r.status), `status ${r.status}`);
-});
-
 let pesananId = null;
 
 test('IT-10 create pesanan', async () => {
   const r = await req('POST', '/api/pesanan', {
-    nama_pelanggan: 'Uji Integrasi',
-    jenis_pakaian: 'Kemeja',
-    status: 'Proses',
+    no_hp: hp,
+    jenis_jahitan: 'Kemeja',
     biaya_total: 150000,
+    tanggal_masuk: '2026-12-27',
+    tanggal_deadline: '2026-12-30',
   });
   assert.ok([200, 201].includes(r.status), `status ${r.status}`);
-  pesananId = r.json?.data?.id || r.json?.id || null;
+  pesananId = r.json?.data?.id_pesanan || null;
 });
 
 test('IT-11 update pesanan', async (t) => {
   if (!pesananId) return t.skip('id pesanan tidak dikembalikan API');
-  const r = await req('PUT', `/api/pesanan/${pesananId}`, { status: 'Selesai' });
+  const r = await req('PUT', `/api/pesanan/${pesananId}`, {
+    no_hp: hp,
+    jenis_jahitan: 'Kemeja',
+    biaya_total: 150000,
+    tanggal_masuk: '2026-12-27',
+    tanggal_deadline: '2026-12-30',
+    status_barang: 'Sudah Diambil',
+    status_pelunasan: 'Lunas',
+  });
   assert.ok([200, 201].includes(r.status), `status ${r.status}`);
 });
 
 test('IT-12 delete pesanan uji (cleanup)', async (t) => {
   if (!pesananId) return t.skip('id pesanan tidak dikembalikan API');
   const r = await req('DELETE', `/api/pesanan/${pesananId}`);
+  assert.ok([200, 204].includes(r.status), `status ${r.status}`);
+});
+
+test('IT-09 delete pelanggan uji (cleanup)', async () => {
+  const r = await req('DELETE', `/api/pelanggan/${hp}`);
   assert.ok([200, 204].includes(r.status), `status ${r.status}`);
 });
 
