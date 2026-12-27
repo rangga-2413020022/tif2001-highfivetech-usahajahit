@@ -62,6 +62,8 @@ CREATE TABLE `pesanan` (
   `status_barang` enum('Belum Diambil','Sudah Diambil') DEFAULT 'Belum Diambil',
   `prioritas` enum('Biasa','Sedang','Mendesak') DEFAULT 'Biasa',
   `tags` varchar(255) DEFAULT NULL,
+  `foto_model_url` varchar(500) DEFAULT NULL,
+  `foto_model_public_id` varchar(255) DEFAULT NULL,
   `tanggal_masuk` date NOT NULL,
   `tanggal_deadline` date NOT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP
