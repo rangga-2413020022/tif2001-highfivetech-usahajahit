@@ -138,7 +138,7 @@ test('IT-14 nilai numerik statistik dasbor konsisten', async () => {
   assert.equal(
     ringkasan.pesanan_aktif + ringkasan.pesanan_selesai,
     ringkasan.total_pesanan,
-    'aktif + selesai harus sama dengan total pesanan',
+    'aktif + selesai harus sama dengan total pesanan'
   );
   const jumlahStatus = d.distribusi.status_barang.reduce((a, x) => a + x.jumlah, 0);
   assert.equal(jumlahStatus, ringkasan.total_pesanan, 'distribusi status harus menjumlah ke total');
@@ -146,13 +146,13 @@ test('IT-14 nilai numerik statistik dasbor konsisten', async () => {
   assert.equal(
     nominalPelunasan,
     ringkasan.total_pendapatan,
-    'nominal pelunasan harus sama dengan pendapatan',
+    'nominal pelunasan harus sama dengan pendapatan'
   );
   const biayaKategori = d.distribusi.kategori_jahitan.reduce((a, x) => a + x.total_biaya, 0);
   assert.equal(
     biayaKategori,
     ringkasan.total_pendapatan,
-    'biaya per kategori harus sama dengan pendapatan',
+    'biaya per kategori harus sama dengan pendapatan'
   );
   for (const tren of d.tren_bulanan) {
     assert.match(tren.bulan, /^[0-9]{4}-[0-9]{2}$/);
@@ -210,9 +210,6 @@ test('IT-17 unggahan berkas ilegal dan melebihi 2 MB ditolak', async () => {
 });
 
 test('IT-18 unggahan gambar valid tersimpan di Cloudinary', async () => {
-  // Pesanan khusus IT-18 (pesanan suite sudah dihapus IT-12); pelanggan uji
-  // masih ada karena IT-09 berjalan paling akhir. Cleanup di finally agar
-  // foto dan pesanan uji tetap terhapus walau assertion unggahan gagal.
   let idPesananFoto = null;
   let fotoTerunggah = false;
   try {
@@ -226,8 +223,6 @@ test('IT-18 unggahan gambar valid tersimpan di Cloudinary', async () => {
     assert.ok([200, 201].includes(buat.status), `status ${buat.status}`);
     idPesananFoto = buat.json?.data?.id_pesanan || null;
     assert.ok(idPesananFoto, 'id pesanan IT-18 tidak dikembalikan API');
-
-    // PNG 1x1 valid (70 byte, magic bytes 89 50 4E 47 0D 0A 1A 0A).
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
       'base64'

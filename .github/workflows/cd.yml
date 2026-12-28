@@ -38,3 +38,20 @@ jobs:
           name: usahajahit-${{ github.sha }}
           path: release/
           retention-days: 14
+
+  deploy-backend:
+    needs: package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Backend Deploy Hook
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$VERCEL_DEPLOY_HOOK" ]; then
+            echo "::error::Secret VERCEL_DEPLOY_HOOK belum diatur di GitHub Secrets."
+            exit 1
+          fi
+          curl -fsS -X POST "$VERCEL_DEPLOY_HOOK"
+          echo ""
+          echo "Deploy hook Vercel (backend) berhasil dipicu."

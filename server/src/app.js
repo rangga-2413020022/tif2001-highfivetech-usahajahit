@@ -1,43 +1,93 @@
+require('dotenv').config();
+const Sentry = require('./instrument');
+
 const express = require('express');
 const cors = require('cors');
-require('dotenv').config();
 require('./config/db');
 
-// Import Routes
 const pelangganRoutes = require('./routes/pelangganRoutes');
 const pesananRoutes = require('./routes/pesananRoutes');
 const laporanRoutes = require('./routes/laporanRoutes');
 
-
 const app = express();
 const PORT = process.env.PORT || 5000;
+app.set('trust proxy', 1);
 
-// Middleware (Tanpa Login / Public Internal Toko)
-app.use(cors());
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://127.0.0.1:5173')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      const err = new Error(`Origin ${origin} tidak diizinkan oleh kebijakan CORS`);
+      err.statusCode = 403;
+      return callback(err);
+    },
+  })
+);
 app.use(express.json());
 
-// Main Endpoint Routes
 app.use('/api/pelanggan', pelangganRoutes);
 app.use('/api/pesanan', pesananRoutes);
 app.use('/api/laporan', laporanRoutes);
 
-// Endpoint Tes
 app.get('/', (req, res) => {
-    res.json({
-        success: true,
-        message: 'API Usaha Jahit HighFiveTech Berjalan Normal (Mode Tanpa Login)!'
-    });
+  res.json({
+    success: true,
+    message: 'API Usaha Jahit HighFiveTech Berjalan Normal (Mode Tanpa Login)!',
+  });
 });
 
-// Handler jika endpoint tidak ditemukan
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    success: true,
+    status: 'ok',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+  });
+});
+
 app.use((req, res) => {
-    res.status(404).json({
-        success: false,
-        message: `Endpoint ${req.method} ${req.originalUrl} tidak ditemukan`
-    });
+  res.status(404).json({
+    success: false,
+    message: `Endpoint ${req.method} ${req.originalUrl} tidak ditemukan`,
+  });
 });
 
-// Jalankan Server
-app.listen(PORT, () => {
-    console.log(`Server backend berjalan di http://localhost:${PORT}`);
+// Error handler Sentry harus dipasang sebelum centralized error handler custom
+Sentry.setupExpressErrorHandler(app);
+
+// Centralized error handler (termasuk error validasi Multer & CORS)
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({
+      success: false,
+      message: 'Ukuran berkas melebihi batas maksimal 2 MB.',
+    });
+  }
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      success: false,
+      message: 'Format JSON pada request body tidak valid.',
+    });
+  }
+  const status = err.statusCode || 500;
+  return res.status(status).json({
+    success: false,
+    message: err.message || 'Terjadi kesalahan internal pada server.',
+  });
 });
+
+if (require.main === module) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server backend berjalan di port ${PORT}`);
+  });
+}
+
+module.exports = app;
