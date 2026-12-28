@@ -116,12 +116,48 @@ test('IT-13 payload kosong ditolak', async () => {
   assert.ok(r.status >= 400, `status ${r.status}`);
 });
 
-test('IT-14 skema ringkasan dasbor valid', async () => {
+test('IT-14 nilai numerik statistik dasbor konsisten', async () => {
   const r = await req('GET', '/api/laporan/statistik');
   assert.equal(r.status, 200);
-  assert.equal(typeof r.json, 'object');
-  const values = JSON.stringify(r.json);
-  assert.ok(values.length > 2, 'ringkasan tidak boleh kosong');
+  assert.equal(r.json.success, true);
+  const d = r.json.data;
+  const ringkasan = d.ringkasan;
+  const kolom = [
+    'total_pelanggan',
+    'total_pesanan',
+    'pesanan_aktif',
+    'pesanan_selesai',
+    'total_pendapatan',
+    'pendapatan_lunas',
+    'piutang_belum_lunas',
+  ];
+  for (const k of kolom) {
+    assert.equal(typeof ringkasan[k], 'number', k + ' harus numerik');
+    assert.ok(Number.isFinite(ringkasan[k]) && ringkasan[k] >= 0, k + ' tidak boleh negatif');
+  }
+  assert.equal(
+    ringkasan.pesanan_aktif + ringkasan.pesanan_selesai,
+    ringkasan.total_pesanan,
+    'aktif + selesai harus sama dengan total pesanan',
+  );
+  const jumlahStatus = d.distribusi.status_barang.reduce((a, x) => a + x.jumlah, 0);
+  assert.equal(jumlahStatus, ringkasan.total_pesanan, 'distribusi status harus menjumlah ke total');
+  const nominalPelunasan = d.distribusi.status_pelunasan.reduce((a, x) => a + x.nominal, 0);
+  assert.equal(
+    nominalPelunasan,
+    ringkasan.total_pendapatan,
+    'nominal pelunasan harus sama dengan pendapatan',
+  );
+  const biayaKategori = d.distribusi.kategori_jahitan.reduce((a, x) => a + x.total_biaya, 0);
+  assert.equal(
+    biayaKategori,
+    ringkasan.total_pendapatan,
+    'biaya per kategori harus sama dengan pendapatan',
+  );
+  for (const tren of d.tren_bulanan) {
+    assert.match(tren.bulan, /^[0-9]{4}-[0-9]{2}$/);
+    assert.ok(tren.jumlah_pesanan >= 0 && tren.total_pendapatan >= 0);
+  }
 });
 
 test('IT-15 pencarian pelanggan dengan parameter q', async () => {
