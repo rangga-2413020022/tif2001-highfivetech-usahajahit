@@ -209,6 +209,70 @@ test('IT-17 unggahan berkas ilegal dan melebihi 2 MB ditolak', async () => {
   assert.equal(besar.status, 400, `berkas >2 MB harus ditolak 400, dapat ${besar.status}`);
 });
 
+test('IT-18 unggahan gambar valid tersimpan di Cloudinary', async () => {
+  // Pesanan khusus IT-18 (pesanan suite sudah dihapus IT-12); pelanggan uji
+  // masih ada karena IT-09 berjalan paling akhir. Cleanup di finally agar
+  // foto dan pesanan uji tetap terhapus walau assertion unggahan gagal.
+  let idPesananFoto = null;
+  let fotoTerunggah = false;
+  try {
+    const buat = await req('POST', '/api/pesanan', {
+      no_hp: hp,
+      jenis_jahitan: 'Kemeja',
+      biaya_total: 150000,
+      tanggal_masuk: '2026-12-27',
+      tanggal_deadline: '2026-12-30',
+    });
+    assert.ok([200, 201].includes(buat.status), `status ${buat.status}`);
+    idPesananFoto = buat.json?.data?.id_pesanan || null;
+    assert.ok(idPesananFoto, 'id pesanan IT-18 tidak dikembalikan API');
+
+    // PNG 1x1 valid (70 byte, magic bytes 89 50 4E 47 0D 0A 1A 0A).
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    assert.deepEqual([...png.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+    const form = new FormData();
+    form.append('foto', new Blob([png], { type: 'image/png' }), 'uji-1x1.png');
+    const unggah = await fetch(`${BASE}/api/pesanan/${idPesananFoto}/foto`, {
+      method: 'POST',
+      headers: ORIGIN ? { Origin: ORIGIN } : {},
+      body: form,
+    });
+    fotoTerunggah = unggah.ok;
+    const teks = await unggah.text();
+    let json = null;
+    try {
+      json = JSON.parse(teks);
+    } catch {
+      /* respons non-JSON */
+    }
+    assert.equal(unggah.status, 200, `unggahan valid harus 200, dapat ${unggah.status}: ${teks}`);
+    assert.equal(json?.success, true);
+    assert.equal(typeof json?.data?.foto_model_url, 'string', 'foto_model_url harus string');
+    assert.ok(
+      json.data.foto_model_url.includes('res.cloudinary.com'),
+      `foto_model_url bukan URL Cloudinary: ${json.data.foto_model_url}`
+    );
+  } finally {
+    if (idPesananFoto && fotoTerunggah) {
+      const hapusFoto = await fetch(`${BASE}/api/pesanan/${idPesananFoto}/foto`, {
+        method: 'DELETE',
+        headers: ORIGIN ? { Origin: ORIGIN } : {},
+      });
+      assert.ok([200, 204].includes(hapusFoto.status), `hapus foto status ${hapusFoto.status}`);
+    }
+    if (idPesananFoto) {
+      const hapusPesanan = await req('DELETE', `/api/pesanan/${idPesananFoto}`);
+      assert.ok(
+        [200, 204].includes(hapusPesanan.status),
+        `hapus pesanan IT-18 status ${hapusPesanan.status}`
+      );
+    }
+  }
+});
+
 test('IT-09 delete pelanggan uji (cleanup)', async () => {
   const r = await req('DELETE', `/api/pelanggan/${hp}`);
   assert.ok([200, 204].includes(r.status), `status ${r.status}`);
