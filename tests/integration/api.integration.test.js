@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 // Pengujian integrasi end-to-end terhadap API nyata (bukan mock).
 // Jalankan server dulu, lalu: API_BASE_URL=http://localhost:5000 npm run test:integration
 const BASE = process.env.API_BASE_URL || 'http://localhost:5000';
+// Origin client yang diizinkan CORS server; kosongkan (API_ORIGIN=) untuk
+// pengujian server-ke-server terhadap produksi tanpa header Origin.
+const ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:5173';
 const hp = '08' + String(Date.now()).slice(-10);
 
 async function req(method, path, body) {
@@ -11,7 +14,7 @@ async function req(method, path, body) {
     method,
     headers: {
       'Content-Type': 'application/json',
-      Origin: 'http://localhost:5173',
+      ...(ORIGIN ? { Origin: ORIGIN } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -64,7 +67,7 @@ test('IT-06 daftar pesanan terbaca', async () => {
 });
 
 test('IT-07 ringkasan laporan dashboard', async () => {
-  const r = await req('GET', '/api/laporan/ringkasan');
+  const r = await req('GET', '/api/laporan/statistik');
   assert.equal(r.status, 200);
 });
 
@@ -108,20 +111,69 @@ test('IT-12 delete pesanan uji (cleanup)', async (t) => {
   assert.ok([200, 204].includes(r.status), `status ${r.status}`);
 });
 
-test('IT-09 delete pelanggan uji (cleanup)', async () => {
-  const r = await req('DELETE', `/api/pelanggan/${hp}`);
-  assert.ok([200, 204].includes(r.status), `status ${r.status}`);
-});
-
 test('IT-13 payload kosong ditolak', async () => {
   const r = await req('POST', '/api/pelanggan', {});
   assert.ok(r.status >= 400, `status ${r.status}`);
 });
 
 test('IT-14 skema ringkasan dasbor valid', async () => {
-  const r = await req('GET', '/api/laporan/ringkasan');
+  const r = await req('GET', '/api/laporan/statistik');
   assert.equal(r.status, 200);
   assert.equal(typeof r.json, 'object');
   const values = JSON.stringify(r.json);
   assert.ok(values.length > 2, 'ringkasan tidak boleh kosong');
+});
+
+test('IT-15 pencarian pelanggan dengan parameter q', async () => {
+  const r = await req('GET', '/api/pelanggan?q=Uji%20Integrasi');
+  assert.equal(r.status, 200);
+  assert.ok(Array.isArray(r.json.data), 'data hasil pencarian harus berupa array');
+  for (const item of r.json.data) {
+    const gabungan = `${item.no_hp} ${item.nama_pelanggan} ${item.alamat || ''}`.toLowerCase();
+    assert.ok(gabungan.includes('uji integrasi'), `hasil tidak relevan: ${gabungan}`);
+  }
+  const kosong = await req('GET', '/api/pelanggan?q=zzz-tidak-ada-xyz');
+  assert.equal(kosong.status, 200);
+  assert.equal(kosong.json.data.length, 0);
+  assert.equal(kosong.json.pagination.total, 0);
+});
+
+test('IT-16 paginasi pesanan page dan limit dengan metadata', async () => {
+  const r = await req('GET', '/api/pesanan?page=1&limit=5');
+  assert.equal(r.status, 200);
+  assert.ok(Array.isArray(r.json.data), 'data paginasi harus berupa array');
+  assert.ok(r.json.data.length <= 5, `data melebihi limit: ${r.json.data.length}`);
+  const p = r.json.pagination;
+  assert.equal(p.page, 1);
+  assert.equal(p.limit, 5);
+  assert.ok(p.total >= r.json.data.length, 'total tidak boleh lebih kecil dari data halaman ini');
+  assert.equal(p.total_pages, Math.ceil(p.total / 5));
+  assert.equal(p.has_prev, false);
+  assert.equal(p.has_next, p.page < p.total_pages);
+});
+
+test('IT-17 unggahan berkas ilegal dan melebihi 2 MB ditolak', async () => {
+  const formIlegal = new FormData();
+  formIlegal.append('foto', new Blob(['bukan gambar'], { type: 'text/plain' }), 'catatan.txt');
+  const ilegal = await fetch(`${BASE}/api/pesanan/999999/foto`, {
+    method: 'POST',
+    headers: ORIGIN ? { Origin: ORIGIN } : {},
+    body: formIlegal,
+  });
+  assert.equal(ilegal.status, 400, `MIME ilegal harus ditolak 400, dapat ${ilegal.status}`);
+
+  const formBesar = new FormData();
+  const berkasBesar = new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], { type: 'image/png' });
+  formBesar.append('foto', berkasBesar, 'besar.png');
+  const besar = await fetch(`${BASE}/api/pesanan/999999/foto`, {
+    method: 'POST',
+    headers: ORIGIN ? { Origin: ORIGIN } : {},
+    body: formBesar,
+  });
+  assert.equal(besar.status, 400, `berkas >2 MB harus ditolak 400, dapat ${besar.status}`);
+});
+
+test('IT-09 delete pelanggan uji (cleanup)', async () => {
+  const r = await req('DELETE', `/api/pelanggan/${hp}`);
+  assert.ok([200, 204].includes(r.status), `status ${r.status}`);
 });
